@@ -21,7 +21,7 @@ Signed-off-by: weishu <twsxtd@gmail.com>
  3 files changed, 77 insertions(+), 1 deletion(-)
 
 diff --git a/crates/metal2vulkan-runtime/src/floor.rs b/crates/metal2vulkan-runtime/src/floor.rs
-index af38cb8cb5d0baaca5319da9ec3b08611b66d680..c040ecd0cce6b1602b0435501f0bbd15db44f07e 100644
+index af38cb8cb5d0baaca5319da9ec3b08611b66d680..c95a40fecb8205c29e9c6a05422fa248a65a1926 100644
 --- a/crates/metal2vulkan-runtime/src/floor.rs
 +++ b/crates/metal2vulkan-runtime/src/floor.rs
 @@ -1049,6 +1049,28 @@ pub(crate) const FILL_MODES: &[Feature] = &[feature!(core.fill_mode_non_solid =>
@@ -43,8 +43,8 @@ index af38cb8cb5d0baaca5319da9ec3b08611b66d680..c040ecd0cce6b1602b0435501f0bbd15
 +}
 +
 +/// A compute workgroup's threads, in all and along each of the first two axes, under the
-+/// small floor ([`small`]).
-+pub(crate) const SMALL_WORKGROUP: u32 = 512;
++/// small floor ([`small`]): what ARM's Mali-G76 has (its G78 has 512).
++pub(crate) const SMALL_WORKGROUP: u32 = 384;
 +
 +/// The one feature of [`REQUIRED`] that the small floor ([`small`]) does without, by its
 +/// Vulkan name: enabled where the device reports it, as ever.
