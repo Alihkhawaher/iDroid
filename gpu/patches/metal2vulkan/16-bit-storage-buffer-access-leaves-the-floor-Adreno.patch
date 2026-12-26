@@ -80,7 +80,7 @@ index 939a1051a60cf5783012f991b305f2391ef0d4f1..7de01762195168cfae73a671118f413c
  
  /// The feature device creation enables where the device reports it, for a render pipeline's logic
 diff --git a/crates/metal2vulkan-runtime/src/tests/floor.rs b/crates/metal2vulkan-runtime/src/tests/floor.rs
-index 934cfdd32acb7750b8db902ae86a100bbdcb8cb9..5066d6497c784dfef9f28c8140fc368e518c2baf 100644
+index 75bf5cdd70412b887870a272ca3d429af79ecde8..7ba2b2f1356e696b3da9fae17716023d681e2806 100644
 --- a/crates/metal2vulkan-runtime/src/tests/floor.rs
 +++ b/crates/metal2vulkan-runtime/src/tests/floor.rs
 @@ -95,7 +95,6 @@ pub(super) fn at_the_floor() -> Queried {
