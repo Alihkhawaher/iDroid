@@ -297,6 +297,9 @@ struct MemoryStatus {
 trap::Sys memorystatus_control(uint32_t cmd, int32_t pid, uint32_t flags, uint64_t buffer,
                                uint64_t buffersize);
 trap::Sys getppid();
+// The process that answers for this one (libquarantine's responsible process): the one its
+// parent answers to, or itself where launchd started it or that one is gone. 0: no such process.
+int32_t responsible_of(int32_t pid);
 // The canonical guest path of a process's executable (false: no such process).
 bool path_of(int32_t pid, char* out, size_t cap);
 // The executable's path (as path_of) and the arguments of the process's exec (the first

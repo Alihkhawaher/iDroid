@@ -1185,6 +1185,37 @@ void* start_observer(void*) {
   return nullptr;
 }
 
+// Who answers for a process: what launchd starts, itself; what that starts, the same one,
+// however deep, until it is gone.
+void responsible_process() {
+  constexpr int kFirst = p::kMaxProcs - 4;
+  auto add = [](int k, int32_t pid, const p::Proc& parent) -> p::Proc& {
+    p::Proc& q = p::g->procs[k];
+    check(!q.used, "a free slot");
+    q.used = true;
+    q.pid = pid;
+    q.ppid = parent.pid;
+    q.responsible = p::responsible_for_child_of(parent);
+    return q;
+  };
+  p::Proc& app = add(kFirst, 90001, p::self());
+  p::Proc& tool = add(kFirst + 1, 90002, app);
+  add(kFirst + 2, 90003, tool);
+  p::Proc& waived = add(kFirst + 3, 90004, app);
+  waived.responsible = 0;  // as a spawn with a Quarantine extension leaves it
+  check(p::responsible_of(1) == 1, "launchd answers for itself");
+  check(p::responsible_of(90001) == 90001, "what launchd starts answers for itself");
+  check(p::responsible_of(90002) == 90001, "a tool answers to the app that runs it");
+  check(p::responsible_of(90003) == 90001, "so does what the tool runs");
+  check(p::responsible_of(90004) == 90004, "a child let go answers for itself");
+  check(p::responsible_of(90009) == 0, "no process, no answer");
+  app.exited = true;
+  check(p::responsible_of(90003) == 90003, "it answers for itself once the app is gone");
+  for (int k = kFirst; k < p::kMaxProcs; ++k)
+    memset(static_cast<void*>(&p::g->procs[k]), 0, sizeof(p::Proc));
+  puts("ok the responsible process is inherited");
+}
+
 void background_and_orphan_cleanup() {
   Child c = child(false, false);
   idroid::thread_error = EAGAIN;
@@ -1754,6 +1785,7 @@ int main(int argc, char** argv) {
   retained_port = ipc::entry(name)->port;
   baseline_refs = ipc::g->ports[retained_port].srights;
   const char* group = argc > 1 ? argv[1] : "all";
+  responsible_process();
   if (!strcmp(group, "all") || !strcmp(group, "pending")) {
     idle_children();
     pending_waits();
