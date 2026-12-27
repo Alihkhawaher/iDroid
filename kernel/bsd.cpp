@@ -5202,30 +5202,24 @@ Sys bsd(Ctx& c, int n, const uint64_t* a) {
           uint64_t args[10] = {};
           if (!copy_in(args, a[2], sizeof args)) return Sys::fail(d::EFAULT_);
           if (args[0] == 0 || args[0] > INT32_MAX) return Sys::fail(d::ESRCH_);
-          const int32_t pid = proc::responsible_of(static_cast<int32_t>(args[0]));
-          proc::Cred cr{};
-          if (!pid || !proc::cred_of_pid(pid, &cr)) return Sys::fail(d::ESRCH_);
+          proc::ResponsibleProcess owner;
+          int32_t auid;
+          if (!trap::responsible_identity(static_cast<int32_t>(args[0]), &owner, &auid))
+            return Sys::fail(d::ESRCH_);
           if (args[2]) {
-            auto audit = trap::audit_identity_of_pid(pid);
-            int32_t tok[8] = {audit.auid, static_cast<int32_t>(cr.euid),
+            const proc::Cred& cr = owner.cred;
+            int32_t tok[8] = {auid, static_cast<int32_t>(cr.euid),
                               static_cast<int32_t>(cr.egid), static_cast<int32_t>(cr.ruid),
-                              static_cast<int32_t>(cr.rgid), pid, audit.asid, 1};
+                              static_cast<int32_t>(cr.rgid), owner.pid, owner.asid, 1};
             if (!copy_out(args[2], tok, sizeof tok)) return Sys::fail(d::EFAULT_);
           }
           if (args[3] && args[4]) {
             uint64_t cap = 0;
             if (!copy_in(&cap, args[3], sizeof cap)) return Sys::fail(d::EFAULT_);
-            char path[path::kMax] = {};
-            if (proc::path_of(pid, path, sizeof path)) {
-              size_t len = strlen(path) + 1;
-              if (cap < len) return Sys::fail(d::ERANGE_);
-              if (!copy_out(args[4], path, len)) return Sys::fail(d::EFAULT_);
-              uint64_t out_len = len;
-              if (!copy_out(args[3], &out_len, sizeof out_len)) return Sys::fail(d::EFAULT_);
-            } else {
-              uint64_t zero = 0;
-              if (!copy_out(args[3], &zero, sizeof zero)) return Sys::fail(d::EFAULT_);
-            }
+            const uint64_t len = strlen(owner.path) + 1;
+            if (cap < len) return Sys::fail(d::ERANGE_);
+            if (!copy_out(args[4], owner.path, len)) return Sys::fail(d::EFAULT_);
+            if (!copy_out(args[3], &len, sizeof len)) return Sys::fail(d::EFAULT_);
           }
           // Secondary attribute buffers are not populated; report 0 length so callers do
           // not interpret the input capacity as written bytes.
